@@ -1,0 +1,35 @@
+paths:
+  raw_dir: data/raw
+  annotations: data/raw/annotations.csv
+  processed_dir: data/processed
+  splits_dir: data/splits
+
+columns:
+  image: image
+  label: label
+  au_prefix: AU
+
+image_size: 224
+
+face_detection:
+  enabled: true
+  margin: 0.2
+  min_confidence: 0.9
+
+split:
+  val_size: 0.15
+  test_size: 0.15
+  seed: 42
+
+augmentation:
+  horizontal_flip: 0.5
+  rotation: 15
+  brightness: 0.3
+  contrast: 0.3
+  saturation: 0.2
+  erasing_prob: 0.25
+  erasing_scale: [0.02, 0.1]
+
+loader:
+  batch_size: 32
+  num_workers: 2

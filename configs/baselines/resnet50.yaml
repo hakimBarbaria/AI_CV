@@ -1,0 +1,24 @@
+task: baseline
+name: resnet50
+type: vision_only
+data_config: configs/data.yaml
+normalize: imagenet
+
+model:
+  kind: timm
+  timm_name: resnet50
+  pretrained: true
+  dropout: 0.2
+
+train:
+  seed: 42
+  epochs: 30
+  batch_size: 32
+  lr: 0.0003
+  weight_decay: 0.01
+  warmup_epochs: 2
+  label_smoothing: 0.1
+  imbalance: class_weights
+  amp: true
+  patience: 7
+  max_grad_norm: 1.0

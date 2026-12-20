@@ -1,0 +1,16 @@
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.venv/
+.env
+*.egg-info/
+data/*
+!data/README.md
+!data/splits/
+checkpoints/*
+!checkpoints/README.md
+outputs/
+wandb/
+*.pt
+*.pth
+*.safetensors

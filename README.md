@@ -1,33 +1,31 @@
-# FER-CE: Vision-LLM for Compound Facial Expression Recognition
+# FER-CE : Vision-LLM pour la reconnaissance des expressions composees
 
-Team: Hakim, Idriss, Azer
+Equipe : Hakim, Idriss, Azer
 
-## Overview
-Compound emotion classification (RAF-CE, 14 classes) with vision-only
-baselines and Vision-LLMs, plus XAI and textual explanations.
+## Installation
 
-## Setup
+```
 pip install -r requirements.txt
+pip install -e .
+```
 
-## Data
-See data/README.md (download RAF-CE, then run data/prepare_data.py)
+## Pipeline
 
-## Run
-- Baselines:    python baselines/train_resnet.py
-- Vision-LLM:   python vision_llm/blip2_lora.py
-- XAI:          python xai/gradcam.py
-- Demo:         streamlit run app/streamlit_app.py
+```
+python scripts/prepare_data.py
+python scripts/train.py --config configs/baselines/resnet50.yaml
+python scripts/train.py --config configs/baselines/vit_b16.yaml
+python scripts/train.py --config configs/baselines/swin_t.yaml
+python scripts/train.py --config configs/baselines/clip_probe.yaml
+python scripts/evaluate.py --predictions results/predictions/<modele>.csv --type vision_llm
+python scripts/benchmark.py
+pytest
+```
 
-## Results
-| Model | Type | Accuracy | F1 macro |
-|-------|------|----------|----------|
-| ResNet | Vision-only | | |
-| ViT | Vision-only | | |
-| Swin | Vision-only | | |
-| BLIP-2 (LoRA) | Vision-LLM | | |
-| LLaVA / Qwen-VL | Vision-LLM | | |
+## Format commun des predictions
 
-## Team contributions
-- Hakim: data + baselines
-- Idriss: Vision-LLM
-- Azer: XAI + evaluation + demo
+`results/predictions/<modele>.csv` avec les colonnes `image_id, true_label, pred_label, explanation`.
+
+## Resultats
+
+Voir `results/benchmark.md`.
