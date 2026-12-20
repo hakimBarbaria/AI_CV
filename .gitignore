@@ -7,6 +7,8 @@ __pycache__/
 data/*
 !data/README.md
 !data/splits/
+data/splits/*
+!data/splits/classes.json
 checkpoints/*
 !checkpoints/README.md
 outputs/

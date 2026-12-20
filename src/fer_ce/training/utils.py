@@ -4,7 +4,6 @@ import random
 from pathlib import Path
 
 import numpy as np
-import torch
 import yaml
 
 
@@ -32,6 +31,10 @@ def load_json(path):
 def set_seed(seed):
     random.seed(seed)
     np.random.seed(seed)
+    try:
+        import torch
+    except ImportError:
+        return
     torch.manual_seed(seed)
     torch.cuda.manual_seed_all(seed)
     torch.backends.cudnn.deterministic = True
@@ -39,6 +42,8 @@ def set_seed(seed):
 
 
 def get_device():
+    import torch
+
     return torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
 
@@ -60,6 +65,8 @@ def get_logger(name, log_file=None):
 
 
 def save_checkpoint(path, model, optimizer, epoch, best_metric, class_names, config):
+    import torch
+
     ensure_dir(Path(path).parent)
     torch.save(
         {
@@ -75,6 +82,8 @@ def save_checkpoint(path, model, optimizer, epoch, best_metric, class_names, con
 
 
 def load_checkpoint(path, model, optimizer=None, map_location="cpu"):
+    import torch
+
     state = torch.load(path, map_location=map_location)
     model.load_state_dict(state["model"])
     if optimizer is not None and state.get("optimizer") is not None:

@@ -9,6 +9,8 @@ pip install -r requirements.txt
 pip install -e .
 ```
 
+Placer les fichiers RAF-CE comme indique dans `data/README.md`, puis :
+
 ## Pipeline
 
 ```

@@ -3,12 +3,26 @@ from pathlib import Path
 
 import pandas as pd
 from PIL import Image
-from sklearn.model_selection import train_test_split
 from tqdm import tqdm
 
 from fer_ce.data.class_stats import class_counts, imbalance_ratio, plot_distribution
-from fer_ce.data.face_detection import FaceCropper
+from fer_ce.data.rafce_labels import CLASS_NAMES, load_rafce_annotations
 from fer_ce.training.utils import ensure_dir, load_yaml, save_json, set_seed
+
+IMAGE_SUFFIXES = {".jpg", ".jpeg", ".png"}
+
+
+def build_image_index(images_dir):
+    index = {}
+    duplicates = 0
+    for path in sorted(Path(images_dir).rglob("*")):
+        if path.suffix.lower() not in IMAGE_SUFFIXES:
+            continue
+        if path.name in index:
+            duplicates += 1
+            continue
+        index[path.name] = path
+    return index, duplicates
 
 
 def main():
@@ -18,22 +32,28 @@ def main():
 
     cfg = load_yaml(args.config)
     paths = cfg["paths"]
-    columns = cfg["columns"]
+    au_prefix = cfg["columns"]["au_prefix"]
     image_size = cfg["image_size"]
-    seed = cfg["split"]["seed"]
-    set_seed(seed)
+    set_seed(cfg["split"]["seed"])
 
-    raw_dir = Path(paths["raw_dir"])
     processed_dir = ensure_dir(paths["processed_dir"])
     splits_dir = ensure_dir(paths["splits_dir"])
 
-    annotations = pd.read_csv(paths["annotations"])
-    au_columns = [c for c in annotations.columns if c.startswith(columns["au_prefix"])]
-    annotations[columns["label"]] = annotations[columns["label"]].astype(str)
-    class_names = sorted(annotations[columns["label"]].unique().tolist())
+    annotations = load_rafce_annotations(
+        paths["emolabel"], paths["aulabel"], paths["partition"], au_prefix=au_prefix
+    )
+    au_columns = [c for c in annotations.columns if c.startswith(au_prefix)]
+
+    index, duplicates = build_image_index(paths["images_dir"])
+    if not index:
+        raise FileNotFoundError(f"No images found in {paths['images_dir']}")
+    if duplicates:
+        print(f"warning: {duplicates} duplicate file names ignored in {paths['images_dir']}")
 
     cropper = None
     if cfg["face_detection"]["enabled"]:
+        from fer_ce.data.face_detection import FaceCropper
+
         cropper = FaceCropper(
             image_size=image_size,
             margin=cfg["face_detection"]["margin"],
@@ -41,14 +61,18 @@ def main():
         )
 
     records = []
-    skipped = 0
+    missing = 0
+    unreadable = 0
     no_face = 0
-    for idx, row in tqdm(annotations.iterrows(), total=len(annotations)):
-        source = raw_dir / str(row[columns["image"]])
+    for _, row in tqdm(annotations.iterrows(), total=len(annotations)):
+        source = index.get(row["image"])
+        if source is None:
+            missing += 1
+            continue
         try:
             image = Image.open(source).convert("RGB")
         except Exception:
-            skipped += 1
+            unreadable += 1
             continue
 
         if cropper is not None:
@@ -58,60 +82,60 @@ def main():
         if not detected:
             no_face += 1
 
-        image_id = f"{idx:06d}"
-        target = processed_dir / f"{image_id}.jpg"
+        target = processed_dir / f"{row['image_id']}.jpg"
         face.save(target, quality=95)
 
         record = {
-            "image_id": image_id,
+            "image_id": row["image_id"],
             "image_path": target.as_posix(),
-            "label": row[columns["label"]],
+            "label": row["label"],
+            "label_id": int(row["label_id"]),
+            "split": row["split"],
             "face_detected": int(detected),
+            "au_raw": row["au_raw"],
         }
         for column in au_columns:
-            record[column] = row[column]
+            record[column] = int(row[column])
         records.append(record)
 
+    if not records:
+        raise RuntimeError("No image could be matched with the annotation files")
+
     df = pd.DataFrame(records)
-    holdout = cfg["split"]["val_size"] + cfg["split"]["test_size"]
-    train_df, holdout_df = train_test_split(
-        df, test_size=holdout, stratify=df["label"], random_state=seed
-    )
-    val_df, test_df = train_test_split(
-        holdout_df,
-        test_size=cfg["split"]["test_size"] / holdout,
-        stratify=holdout_df["label"],
-        random_state=seed,
-    )
-
     split_csvs = {}
-    for name, part in (("train", train_df), ("val", val_df), ("test", test_df)):
-        path = splits_dir / f"{name}.csv"
-        part.sort_values("image_id").to_csv(path, index=False)
-        split_csvs[name] = path
+    for split in ("train", "val", "test"):
+        part = df[df["split"] == split].sort_values("image_id")
+        path = splits_dir / f"{split}.csv"
+        part.to_csv(path, index=False)
+        split_csvs[split] = path
 
-    save_json(class_names, splits_dir / "classes.json")
+    save_json(CLASS_NAMES, splits_dir / "classes.json")
 
-    table = plot_distribution(split_csvs, class_names, "results/figures/class_distribution.png")
+    table = plot_distribution(
+        split_csvs, CLASS_NAMES, "results/figures/class_distribution.png"
+    )
     train_counts = class_counts(
-        [class_names.index(l) for l in train_df["label"]], len(class_names)
+        df.loc[df["split"] == "train", "label_id"].tolist(), len(CLASS_NAMES)
     )
     save_json(
         {
             "num_images": len(df),
-            "skipped_unreadable": skipped,
+            "missing_images": missing,
+            "unreadable_images": unreadable,
             "face_not_detected": no_face,
-            "num_classes": len(class_names),
-            "train_size": len(train_df),
-            "val_size": len(val_df),
-            "test_size": len(test_df),
-            "seed": seed,
+            "num_classes": len(CLASS_NAMES),
+            "num_aus": len(au_columns),
+            "train_size": int((df["split"] == "train").sum()),
+            "val_size": int((df["split"] == "val").sum()),
+            "test_size": int((df["split"] == "test").sum()),
             "train_imbalance_ratio": imbalance_ratio(train_counts),
             "counts_per_split": table.to_dict(),
         },
         "results/stats/dataset_summary.json",
     )
     print(table)
+    if missing:
+        print(f"warning: {missing} annotated images were not found in {paths['images_dir']}")
 
 
 if __name__ == "__main__":

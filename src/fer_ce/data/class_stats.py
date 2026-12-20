@@ -6,8 +6,6 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-import torch
-from torch.utils.data import WeightedRandomSampler
 
 
 def class_counts(labels, num_classes):
@@ -15,6 +13,8 @@ def class_counts(labels, num_classes):
 
 
 def class_weights(counts, mode="inverse"):
+    import torch
+
     counts = np.maximum(np.asarray(counts, dtype=float), 1.0)
     if mode == "sqrt_inverse":
         weights = 1.0 / np.sqrt(counts)
@@ -25,6 +25,9 @@ def class_weights(counts, mode="inverse"):
 
 
 def make_weighted_sampler(labels, num_classes):
+    import torch
+    from torch.utils.data import WeightedRandomSampler
+
     labels = np.asarray(labels, dtype=int)
     counts = np.maximum(class_counts(labels, num_classes), 1)
     sample_weights = 1.0 / counts[labels]

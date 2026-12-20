@@ -1,12 +1,13 @@
 paths:
   raw_dir: data/raw
-  annotations: data/raw/annotations.csv
+  images_dir: data/raw/images
+  emolabel: data/raw/RAFCE_emolabel.txt
+  aulabel: data/raw/RAFCE_AUlabel.txt
+  partition: data/raw/RAFCE_partition.txt
   processed_dir: data/processed
   splits_dir: data/splits
 
 columns:
-  image: image
-  label: label
   au_prefix: AU
 
 image_size: 224
@@ -17,8 +18,6 @@ face_detection:
   min_confidence: 0.9
 
 split:
-  val_size: 0.15
-  test_size: 0.15
   seed: 42
 
 augmentation:
