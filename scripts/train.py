@@ -6,6 +6,7 @@ from fer_ce.training.utils import load_yaml
 TASKS = {
     "baseline": "fer_ce.training.train_baseline",
     "vllm_lora": "fer_ce.training.train_vllm_lora",
+    "vllm_zeroshot": "fer_ce.training.train_vllm_lora",
 }
 
 

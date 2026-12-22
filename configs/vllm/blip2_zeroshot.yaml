@@ -1,0 +1,16 @@
+task: vllm_zeroshot
+name: blip2_zeroshot
+type: vision_llm
+data_config: configs/data.yaml
+seed: 42
+prompts: [direct, classify_explain, cues_first]
+
+model:
+  kind: blip2
+  name: Salesforce/blip2-opt-2.7b
+  load_in_4bit: true
+  dtype: float16
+
+eval:
+  batch_size: 8
+  max_new_tokens: 96

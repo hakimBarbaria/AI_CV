@@ -1,0 +1,13 @@
+task: vllm_zeroshot
+name: clip_zeroshot
+type: vision_llm
+data_config: configs/data.yaml
+seed: 42
+
+model:
+  kind: clip_zeroshot
+  name: openai/clip-vit-base-patch16
+  template: "a photo of a person with a {} facial expression"
+
+eval:
+  batch_size: 64

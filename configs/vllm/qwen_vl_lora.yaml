@@ -1,0 +1,35 @@
+task: vllm_lora
+name: qwen_vl_lora
+type: vision_llm
+data_config: configs/data.yaml
+seed: 42
+prompt: classify_explain
+
+model:
+  kind: auto
+  name: Qwen/Qwen2-VL-2B-Instruct
+  load_in_4bit: true
+  dtype: bfloat16
+
+lora:
+  r: 16
+  alpha: 32
+  dropout: 0.05
+  target_modules: '.*(q_proj|k_proj|v_proj|o_proj)'
+
+train:
+  epochs: 3
+  batch_size: 4
+  grad_accum_steps: 4
+  lr: 0.0002
+  weight_decay: 0.0
+  warmup_ratio: 0.05
+  max_grad_norm: 1.0
+  patience: 2
+  imbalance: sampler
+  with_explanation: true
+  gradient_checkpointing: true
+
+eval:
+  batch_size: 8
+  max_new_tokens: 96

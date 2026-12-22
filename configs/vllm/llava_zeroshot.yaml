@@ -1,0 +1,16 @@
+task: vllm_zeroshot
+name: llava_zeroshot
+type: vision_llm
+data_config: configs/data.yaml
+seed: 42
+prompts: [direct, classify_explain, cues_first]
+
+model:
+  kind: auto
+  name: llava-hf/llava-1.5-7b-hf
+  load_in_4bit: true
+  dtype: float16
+
+eval:
+  batch_size: 8
+  max_new_tokens: 96

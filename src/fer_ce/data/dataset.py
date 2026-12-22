@@ -11,7 +11,7 @@ from fer_ce.data.transforms import build_transforms
 
 class FERCEDataset(Dataset):
     def __init__(self, csv_path, class_names, root=".", transform=None, au_prefix=None):
-        self.df = pd.read_csv(csv_path)
+        self.df = pd.read_csv(csv_path, dtype={"image_id": str})
         self.df["label"] = self.df["label"].astype(str)
         self.root = Path(root)
         self.transform = transform
