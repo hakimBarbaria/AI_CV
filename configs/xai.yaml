@@ -38,6 +38,19 @@ gradcam:
       template: "a photo of a person with a {} facial expression"
       dtype: float16    # float32 sur CPU
 
+references:
+  split: test           # explications de reference construites depuis les AU de ce split
+  au_prefix: AU
+  num_natural: 3        # nombre de paraphrases en langage naturel par image
+  include_label: false  # la colonne `explanation` des predictions ne contient pas la classe
+
+text_metrics:
+  predictions_glob: results/predictions/*.csv
+  reference_sets: [template, natural]
+  lowercase: true
+  rouge_stemmer: true
+
 outputs:
   metrics_dir: results/metrics/xai     # sous-dossier : scripts/benchmark.py ne le lit pas
   figures_dir: results/figures/xai
+  work_dir: outputs/xai                # fichiers par image (derives de RAF-CE) : non versionnes

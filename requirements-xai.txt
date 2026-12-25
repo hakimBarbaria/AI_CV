@@ -1,3 +1,5 @@
 # Couche 3 (Azer) : a installer en plus de requirements.txt
 # pip install -r requirements.txt -r requirements-xai.txt
+sacrebleu>=2.3
+rouge-score>=0.1.2
 mediapipe>=0.10; python_version < "3.13"   # optionnel : landmarks fins (sinon MTCNN, puis repli canonique)
