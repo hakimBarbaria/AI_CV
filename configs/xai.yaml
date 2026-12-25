@@ -1,0 +1,43 @@
+# Couche 3 : XAI, evaluation textuelle et demo (Azer)
+data_config: configs/data.yaml
+classes: data/splits/classes.json
+seed: 42
+device: auto            # auto | cpu | cuda
+
+face_regions:
+  backend: auto         # auto (mediapipe -> mtcnn -> canonical) | mediapipe | mtcnn | canonical
+  min_confidence: 0.9
+
+gradcam:
+  method: gradcam       # gradcam | gradcam++
+  image_size: 224
+  models:
+    - name: resnet50
+      kind: baseline
+      config: configs/baselines/resnet50.yaml
+      checkpoint: checkpoints/resnet50/best.pt
+    - name: vit_b16
+      kind: baseline
+      config: configs/baselines/vit_b16.yaml
+      checkpoint: checkpoints/vit_b16/best.pt
+    - name: swin_t
+      kind: baseline
+      config: configs/baselines/swin_t.yaml
+      checkpoint: checkpoints/swin_t/best.pt
+    - name: clip_probe
+      kind: baseline
+      config: configs/baselines/clip_probe.yaml
+      checkpoint: checkpoints/clip_probe/best.pt
+    - name: clip_zeroshot
+      kind: clip
+      model_name: openai/clip-vit-base-patch16
+      template: "a photo of a person with a {} facial expression"
+    - name: blip2_itc
+      kind: blip2
+      model_name: Salesforce/blip2-itm-vit-g
+      template: "a photo of a person with a {} facial expression"
+      dtype: float16    # float32 sur CPU
+
+outputs:
+  metrics_dir: results/metrics/xai     # sous-dossier : scripts/benchmark.py ne le lit pas
+  figures_dir: results/figures/xai
